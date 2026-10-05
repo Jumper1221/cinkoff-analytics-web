@@ -155,24 +155,29 @@ const signCls = (p: number) => (p > 0 ? 'up' : p < 0 ? 'down' : '')
   <div class="cols">
     <div class="panel">
       <h3>Топ товаров, 30 дней</h3>
+      <p class="muted small">Отгружено — заказы со статусом „Отгружен/Машина отгружена“; В работе — остальные, без отменённых.</p>
       <table>
-        <thead><tr><th>Товар</th><th class="num">Шт</th><th class="num">Сумма</th></tr></thead>
+        <thead><tr><th>Товар</th><th class="num">Шт</th><th class="num">Отгружено</th><th class="num">В работе</th></tr></thead>
         <tbody>
           <tr v-for="i in topItemsRows" :key="i.name">
             <td class="ellipsis" :title="i.name">{{ i.name }}</td>
             <td class="num">{{ (+i.units).toFixed(0) }}</td>
-            <td class="num">{{ fmtMoney(i.revenue) }}</td>
+            <td class="num" :class="{ muted: i.revenue == 0 && i.pending > 0 }">{{ fmtMoney(i.revenue) }}</td>
+            <td class="num">{{ fmtMoney(i.pending) }}</td>
           </tr>
         </tbody>
       </table>
     </div>
     <div class="panel">
       <h3>Топ контрагентов, 30 дней</h3>
+      <p class="muted small">Отгружено — заказы со статусом „Отгружен/Машина отгружена“; В работе — остальные, без отменённых.</p>
       <table>
-        <thead><tr><th>Контрагент</th><th class="num">Заказов</th><th class="num">Сумма</th></tr></thead>
+        <thead><tr><th>Контрагент</th><th class="num">Заказов</th><th class="num">Отгружено</th><th class="num">В работе</th></tr></thead>
         <tbody>
           <tr v-for="c in topCntrRows" :key="c.name">
-            <td>{{ c.name }}</td><td class="num">{{ fmtInt(c.orders) }}</td><td class="num">{{ fmtMoney(c.revenue) }}</td>
+            <td>{{ c.name }}</td><td class="num">{{ fmtInt(c.orders) }}</td>
+            <td class="num" :class="{ muted: c.revenue == 0 && c.pending > 0 }">{{ fmtMoney(c.revenue) }}</td>
+            <td class="num">{{ fmtMoney(c.pending) }}</td>
           </tr>
         </tbody>
       </table>

@@ -4,8 +4,8 @@ export interface Kpi {
 }
 export interface MonthlyRow { year: number; month: number; cnt: number; total: number; done_cnt: number }
 export interface StatusRow { status: string; cnt: number }
-export interface TopItem { name: string; units: number; revenue: number }
-export interface TopContractor { name: string; orders: number; revenue: number }
+export interface TopItem { name: string; units: number; revenue: number; pending: number }
+export interface TopContractor { name: string; orders: number; revenue: number; pending: number }
 export interface Freshness { last_order: string; total: number; total_orders: number }
 export interface LeadRow { label: string; median_days: number; p90_days: number; shipped: number }
 export interface CancelRow { label: string; orders: number; canceled: number; pct: number }
