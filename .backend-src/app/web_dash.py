@@ -60,7 +60,8 @@ def top_contractors(limit: int = 10, days: int = 365):
     days = max(30, min(3650, days))
     return q(f"""
         SELECT contractor_name AS name, COUNT(*)::int AS orders,
-               SUM(CASE WHEN {SNAP} THEN COALESCE(sum,0) ELSE 0 END)::float8 AS revenue
+               SUM(CASE WHEN {SNAP} THEN COALESCE(sum,0) ELSE 0 END)::float8 AS revenue,
+               SUM(CASE WHEN NOT ({SNAP}) AND order_status <> 'Отменен' THEN COALESCE(sum,0) ELSE 0 END)::float8 AS pending
         FROM orders
         WHERE contractor_name IS NOT NULL AND order_date >= now() - interval '{days} days'
         GROUP BY 1 ORDER BY 2 DESC LIMIT {limit}
@@ -72,7 +73,8 @@ def top_items(limit: int = 10, days: int = 760):
     limit = max(1, min(50, limit))
     days = max(30, min(3650, days))
     return q(f"""
-        SELECT i.name, SUM(i.quantity)::float8 AS units, SUM(COALESCE(i.total,0))::float8 AS revenue
+        SELECT i.name, SUM(i.quantity)::float8 AS units, SUM(COALESCE(i.total,0))::float8 AS revenue,
+               SUM(CASE WHEN NOT ({SNAP}) AND o.order_status <> 'Отменен' THEN COALESCE(i.total,0) ELSE 0 END)::float8 AS pending
         FROM order_items i
         JOIN orders o ON o.id = i.orders_id
         WHERE i.kind = 'nomenclature' AND o.order_date >= now() - interval '{days} days'

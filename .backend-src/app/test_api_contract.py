@@ -34,8 +34,8 @@ import web_sync
 KPI = {"orders_today": 1, "orders_30d": 120, "sum_30d": 987654.3, "shipped_30": 88, "avg_30": 11223.3}
 YEAR = {"year": 2026, "cnt": 10, "revenue": 123.45, "avg_check": 12.3, "done_cnt": 9}
 MONTH = {"year": 2026, "month": 9, "cnt": 4, "total": 55.5, "done_cnt": 3}
-TOP_CONTR = {"name": "ООО Ромашка", "orders": 7, "revenue": 4242.0}
-TOP_ITEM = {"name": "Металлочерепица Кредо 0.5", "units": 12, "revenue": 3000.0}
+TOP_CONTR = {"name": "ООО Ромашка", "orders": 7, "revenue": 4242.0, "pending": 123.0}
+TOP_ITEM = {"name": "Металлочерепица Кредо 0.5", "units": 12, "revenue": 3000.0, "pending": 500.0}
 STATUS = {"status": "Машина отгружена", "cnt": 5}
 FRESHNESS = {"last_order": "2026-09-30", "total": 11, "total_orders": 22}
 ORDER = {"id": 1, "order_id": 900, "number": "УО-1", "order_date": "2026-09-01", "order_status": "Отгружен",
@@ -374,12 +374,12 @@ class TestDash:
     def test_top_contractors(self, client):
         rows = _ok(client, "/api/top/contractors?limit=3").json()
         assert isinstance(rows, list) and rows
-        assert {"name", "orders", "revenue"} <= set(rows[0])
+        assert {"name", "orders", "revenue", "pending"} <= set(rows[0])
 
     def test_top_items(self, client):
         rows = _ok(client, "/api/top/items?limit=3").json()
         assert isinstance(rows, list) and rows
-        assert {"name", "units", "revenue"} <= set(rows[0])
+        assert {"name", "units", "revenue", "pending"} <= set(rows[0])
 
     def test_status_breakdown(self, client):
         rows = _ok(client, "/api/status_breakdown").json()
