@@ -287,6 +287,59 @@ def sync_orders(conn, days: int = INCREMENT_DAYS, stamp: Path | None = None) -> 
     log.info("срез-статусов: %d/%d открытых-заказов-посещены", n_snap, len(open_ids))
     stats["snapshots"] = n_snap
 
+    # 1.6 ЖИВОЙ-СТАТУС-СВЕЖИЙ:окно-дельты-фильтрует-по-ДАТЕ-ЗАКАЗА,поэтому-старый-заказ,
+    # ставший-«Машина-отгружена»-сегодня,-в-дельту-НЕ-попадает-и-статус-в-БД-застывает
+    # (срез-1.5-копирует-в-историю-тот-же-застывший-статус-—-не-лечит).
+    # Лечение: ОДИН запрос полного активного-листа (~8.9k, ~1.5с) и обновление статуса/суммы/веса
+    # ВСЕМ открытым заказам, у которых живой-статус разошёлся с БД. Терминальные выходят из
+    # открытого-набора сами: след-синк-их-уже-не-снапшотит.
+    refreshed = 0
+    try:
+        rows_all = fetch(f"{GAPI}/orders/active/")
+        if isinstance(rows_all, list) and rows_all:
+            live_by_gid: dict[int, dict] = {}
+            for x in rows_all:
+                if isinstance(x, dict) and x.get("order_id"):
+                    try:
+                        live_by_gid[int(x["order_id"])] = x
+                    except (TypeError, ValueError):
+                        continue
+            if open_ids:
+                with conn.cursor() as cur:
+                    ph2 = ", ".join(["%s"] * len(open_ids))
+                    cur.execute(f"SELECT id, order_id, order_status, sum, weight FROM orders WHERE id IN ({ph2})",
+                                tuple(open_ids))
+                    for oid3, gid3, dbst3, sum3, w3 in cur.fetchall():
+                        x = live_by_gid.get(gid3)
+                        if not x:
+                            continue
+                        lst3 = x.get("order_status")
+                        if lst3 and lst3 != dbst3:
+                            cur.execute(
+                                """UPDATE orders SET order_status=%s, payment_status=COALESCE(%s, payment_status),
+                                   sale_status=COALESCE(%s, sale_status), sum=COALESCE(%s, sum), weight=COALESCE(%s, weight)
+                                   WHERE id=%s""",
+                                (lst3, x.get("payment_status"), x.get("sale_status"),
+                                 x.get("order_sum"), int(float(x.get("order_weight") or 0)) or None, oid3))
+                            refreshed += 1
+                conn.commit()
+                # статусы-обновились-—-перезаходим-срезом-1.5-заново,чтобы-ИСТОРИЯ-получила-свежие-значения:
+                if refreshed:
+                    with conn.cursor() as cur:
+                        placeholders2 = ", ".join(["%s"] * len(_cfg.SNAPSHOT_EXCLUDE_STATUSES))
+                        cur.execute(f"""SELECT id FROM orders
+                                        WHERE order_status IS NOT NULL
+                                          AND order_status NOT IN ({placeholders2})""",
+                                    tuple(_cfg.SNAPSHOT_EXCLUDE_STATUSES))
+                        for (oid4,) in cur.fetchall():
+                            store.snapshot_order(conn, oid4)
+                    conn.commit()
+    except Exception as exc:
+        conn.rollback()
+        log.warning("живой-срез-статусов-не-удался: %s", str(exc)[:120])
+    log.info("живой-статус: %d открытых-обновлено-по-полному-листу", refreshed)
+    stats["status_refreshed"] = refreshed
+
     stats["seconds"] = round(time.time() - t0, 1)
     log.info("ORDERS-ЗАЛИВКА: %s", stats)
     return stats
