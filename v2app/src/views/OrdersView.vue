@@ -133,6 +133,7 @@ const syncRunning = ref(false)
 const syncMsg = ref('')
 const dataAsOf = ref('')
 let syncTimer: number | undefined
+let msgTimer: number | undefined
 
 function fmtAsOf(iso: string): string {
   if (!iso) return ''
@@ -154,7 +155,10 @@ async function pollSync() {
     } else if (d.ok === false) {
       syncMsg.value = 'Ошибка: ' + (d.error || 'синк-не-завершился')
     }
-    if (syncMsg.value) setTimeout(() => { syncMsg.value = '' }, 8000)
+    if (syncMsg.value) {
+      clearTimeout(msgTimer)
+      msgTimer = window.setTimeout(() => { syncMsg.value = '' }, 8000)
+    }
   } catch { /* сеть-молчит —- попробуем-на-след-тике */ }
 }
 
@@ -174,7 +178,10 @@ async function startSync() {
 onMounted(async () => {
   try { const d = await (await fetch('/api/sync/status')).json(); if (d.data_as_of) dataAsOf.value = fmtAsOf(d.data_as_of) } catch {}
 })
-onBeforeUnmount(() => { if (syncTimer) clearInterval(syncTimer) })
+onBeforeUnmount(() => {
+  if (syncTimer) clearInterval(syncTimer)
+  clearTimeout(msgTimer)
+})
 </script>
 
 <template>

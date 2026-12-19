@@ -141,7 +141,11 @@ function onDocClick(e: MouseEvent) {
 }
 function onKey(e: KeyboardEvent) { if (e.key === 'Escape') popOpen.value = false }
 onMounted(() => { document.addEventListener('click', onDocClick); document.addEventListener('keydown', onKey) })
-onUnmounted(() => { document.removeEventListener('click', onDocClick); document.removeEventListener('keydown', onKey) })
+onUnmounted(() => {
+  document.removeEventListener('click', onDocClick)
+  document.removeEventListener('keydown', onKey)
+  clearTimeout(dateDebounce)
+})
 
 function applyCustomRange() {
   if (!cuFrom.value || !cuTo.value) return
@@ -191,6 +195,12 @@ function pickPerson(p: string) {
   if (!changed) detail.load() // если-тот-же: watch-не-сработает —- перезагружаем-вручную
 }
 // ── ПЕРЕЗАГРУЗКИ (useApi-здесь-без-авто-watch —- вызываем-вручную) ──
+let dateDebounce: number | undefined
+function reloadByFilters() {
+  sum.load()
+  if (selected.value && !cmpMode.value) detail.load()
+  if (cmpMode.value && cmpActive.value.length) cmpApi.load()
+}
 watch(months, () => {
   sum.load()
   if (selected.value && !cmpMode.value) detail.load()
@@ -199,9 +209,10 @@ watch(months, () => {
 watch(selected, (v) => { if (v && !cmpMode.value) detail.load() })
 watch([cmpActive, cmpMode], () => { if (cmpMode.value && cmpActive.value.length) cmpApi.load() })
 watch([dayFrom, dayTo], () => {
-  sum.load()
-  if (selected.value && !cmpMode.value) detail.load()
-  if (cmpMode.value && cmpActive.value.length) cmpApi.load()
+  clearTimeout(dateDebounce)
+  dateDebounce = window.setTimeout(() => {
+    reloadByFilters()
+  }, 400)
 })
 
 function shortName(full: string): string {
