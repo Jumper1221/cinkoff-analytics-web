@@ -55,6 +55,7 @@ const prs = computed(() => (pairs.data.value?.pairs ?? []) as PairRow2[])
   <div class="panel">
     <h3>Топ-пары (покупают вместе, 90 дней)</h3>
     <div v-if="pairs.loading.value" class="muted">Считаю…</div>
+    <div v-else-if="pairs.error.value" class="err-text">{{ pairs.error.value }}</div>
     <table v-else>
       <thead><tr><th>Товар A</th><th>Товар B</th><th class="num">Заказов</th></tr></thead>
       <tbody>

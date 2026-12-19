@@ -138,17 +138,24 @@ const signCls = (p: number) => (p > 0 ? 'up' : p < 0 ? 'down' : '')
 
   <div class="panel">
     <h3>Месяцы: выручка и заказы</h3>
-    <div class="chart-box"><canvas ref="cMonths" /></div>
+    <div v-if="months.loading.value"><div class="skel" style="height: 300px" /></div>
+    <div v-else-if="months.error.value" class="err-text">{{ months.error.value }}</div>
+    <div v-else class="chart-box"><canvas ref="cMonths" /></div>
   </div>
 
   <div class="cols">
     <div class="panel">
       <h3>Статусы заказов (всего)</h3>
-      <div class="chart-box sq"><canvas ref="cStatus" /></div>
+      <div v-if="statuses.loading.value"><div class="skel" style="height: 300px" /></div>
+      <div v-else-if="statuses.error.value" class="err-text">{{ statuses.error.value }}</div>
+      <div v-else class="chart-box sq"><canvas ref="cStatus" /></div>
     </div>
     <div class="panel">
       <h3>Скорость: дни заказ→отгрузка + % отмен</h3>
-      <div class="chart-box"><canvas ref="cOps" /></div>
+      <div v-if="lead.loading.value || cancels.loading.value"><div class="skel" style="height: 300px" /></div>
+      <div v-else-if="lead.error.value" class="err-text">{{ lead.error.value }}</div>
+      <div v-else-if="cancels.error.value" class="err-text">{{ cancels.error.value }}</div>
+      <div v-else class="chart-box"><canvas ref="cOps" /></div>
     </div>
   </div>
 
@@ -156,7 +163,9 @@ const signCls = (p: number) => (p > 0 ? 'up' : p < 0 ? 'down' : '')
     <div class="panel">
       <h3>Топ товаров, 30 дней</h3>
       <p class="muted small">Отгружено — заказы со статусом „Отгружен/Машина отгружена“; В работе — остальные, без отменённых.</p>
-      <table>
+      <div v-if="topItems.loading.value"><div v-for="r in 6" :key="r" class="skel skel-row" /></div>
+      <div v-else-if="topItems.error.value" class="err-text">{{ topItems.error.value }}</div>
+      <table v-else>
         <thead><tr><th>Товар</th><th class="num">Шт</th><th class="num">Отгружено</th><th class="num">В работе</th></tr></thead>
         <tbody>
           <tr v-for="i in topItemsRows" :key="i.name">
@@ -171,7 +180,9 @@ const signCls = (p: number) => (p > 0 ? 'up' : p < 0 ? 'down' : '')
     <div class="panel">
       <h3>Топ контрагентов, 30 дней</h3>
       <p class="muted small">Отгружено — заказы со статусом „Отгружен/Машина отгружена“; В работе — остальные, без отменённых.</p>
-      <table>
+      <div v-if="topCntr.loading.value"><div v-for="r in 6" :key="r" class="skel skel-row" /></div>
+      <div v-else-if="topCntr.error.value" class="err-text">{{ topCntr.error.value }}</div>
+      <table v-else>
         <thead><tr><th>Контрагент</th><th class="num">Заказов</th><th class="num">Отгружено</th><th class="num">В работе</th></tr></thead>
         <tbody>
           <tr v-for="c in topCntrRows" :key="c.name">

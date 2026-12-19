@@ -499,19 +499,23 @@ watch(pChip, (v) => { months.value = v })
         </div>
       </div>
     </div>
-    <div class="chart-box" style="height: 300px"><canvas ref="cTop"></canvas></div>
-    <table>
-      <thead><tr><th>Ответственный</th><th class="num">Сделок</th><th class="num" title="Выручка-за-период ÷ кол-во-месяцев-в-периоде (средняя-по-месяцам-с-отгрузками)">Сред. выручка/мес</th><th class="num">Выручка за период</th></tr></thead>
-      <tbody>
-        <tr v-for="s in (sum.data.value?.summary ?? [])" :key="s.person" class="click" @click="pickPerson(s.person)">
-          <td>{{ s.person }}</td>
-          <td class="num">{{ fmtInt(s.deals_total) }}</td>
-          <td class="num" title="средняя-выручка-в-месяцы-с-отгрузками (за-выбранный-период)">{{ moneyAuto(s.avg_month_revenue_mln * 1e6) }}</td>
-          <td class="num">{{ moneyAuto(s.revenue_mln * 1e6) }}</td>
-        </tr>
-        <tr v-if="!sum.loading.value && !sum.data.value?.summary?.length"><td colspan="4" class="empty">Нет-отгруженных-заказов-с-ответственным-за-период</td></tr>
-      </tbody>
-    </table>
+    <div v-if="sum.loading.value"><div class="skel" style="height: 300px" /></div>
+    <div v-else-if="sum.error.value" class="err-text">{{ sum.error.value }}</div>
+    <template v-else>
+      <div class="chart-box" style="height: 300px"><canvas ref="cTop"></canvas></div>
+      <table>
+        <thead><tr><th>Ответственный</th><th class="num">Сделок</th><th class="num" title="Выручка-за-период ÷ кол-во-месяцев-в-периоде (средняя-по-месяцам-с-отгрузками)">Сред. выручка/мес</th><th class="num">Выручка за период</th></tr></thead>
+        <tbody>
+          <tr v-for="s in (sum.data.value?.summary ?? [])" :key="s.person" class="click" @click="pickPerson(s.person)">
+            <td>{{ s.person }}</td>
+            <td class="num">{{ fmtInt(s.deals_total) }}</td>
+            <td class="num" title="средняя-выручка-в-месяцы-с-отгрузками (за-выбранный-период)">{{ moneyAuto(s.avg_month_revenue_mln * 1e6) }}</td>
+            <td class="num">{{ moneyAuto(s.revenue_mln * 1e6) }}</td>
+          </tr>
+          <tr v-if="!(sum.data.value?.summary ?? []).length"><td colspan="4" class="empty">Нет-отгруженных-заказов-с-ответственным-за-период</td></tr>
+        </tbody>
+      </table>
+    </template>
     <p class="hint">Продажа = заказ со-ставленной-датой-отгрузки (исполненный). Клик-по-человеку —- его-помесячная-динамика ниже.</p>
   </div>
 
@@ -520,19 +524,23 @@ watch(pChip, (v) => { months.value = v })
       <h3>{{ selected }} —- динамика ({{ presetDays ? (dayFrom === dayTo ? dayFrom : dayFrom + " → " + dayTo) : months + " мес" }})</h3>
       <button class="chip-ghost" @click="cmpMode = true">← к-сравнению</button>
     </div>
-    <div class="chart-box" style="height: 320px"><canvas ref="cPerson"></canvas></div>
-    <table v-if="detailRows.length">
-      <thead><tr><th>{{ detail.data.value?.gran === 'day' ? 'День' : (detail.data.value?.gran === 'week' ? 'Неделя (с' : 'Месяц') }}</th><th class="num">Сделок</th><th class="num">Выручка</th><th v-if="detail.data.value?.gran === 'month'" class="num">Средний чек, ₽</th><th v-if="detail.data.value?.gran === 'month'" class="num">Год-к-году</th></tr></thead>
-      <tbody>
-        <tr v-for="m in detailRows" :key="m.period">
-          <td>{{ detail.data.value?.gran === 'month' ? fmtShortMonth(m.period) : (detail.data.value?.gran === 'week' ? m.period + ')' : m.period) }}</td>
-          <td class="num">{{ fmtInt(m.deals) }}</td>
-          <td class="num">{{ moneyAuto(m.revenue) }}</td>
-          <td class="num" v-if="detail.data.value?.gran === 'month'">{{ moneyAuto((m as any).avg_check) }}</td>
-          <td class="num" v-if="detail.data.value?.gran === 'month'"><span :style="(m as any).yoy == null ? 'color:var(--muted)' : ((m as any).yoy >= 0 ? 'color:var(--ok)' : 'color:var(--err)')">{{ (m as any).yoy == null ? '—' : ((m as any).yoy >= 0 ? '▲ ' : '▼ ') + Math.abs(Math.round((m as any).yoy)) + '%' }}</span></td>
-        </tr>
-      </tbody>
-    </table>
+    <div v-if="detail.loading.value"><div class="skel" style="height: 320px" /></div>
+    <div v-else-if="detail.error.value" class="err-text">{{ detail.error.value }}</div>
+    <template v-else>
+      <div class="chart-box" style="height: 320px"><canvas ref="cPerson"></canvas></div>
+      <table v-if="detailRows.length">
+        <thead><tr><th>{{ detail.data.value?.gran === 'day' ? 'День' : (detail.data.value?.gran === 'week' ? 'Неделя (с' : 'Месяц') }}</th><th class="num">Сделок</th><th class="num">Выручка</th><th v-if="detail.data.value?.gran === 'month'" class="num">Средний чек, ₽</th><th v-if="detail.data.value?.gran === 'month'" class="num">Год-к-году</th></tr></thead>
+        <tbody>
+          <tr v-for="m in detailRows" :key="m.period">
+            <td>{{ detail.data.value?.gran === 'month' ? fmtShortMonth(m.period) : (detail.data.value?.gran === 'week' ? m.period + ')' : m.period) }}</td>
+            <td class="num">{{ fmtInt(m.deals) }}</td>
+            <td class="num">{{ moneyAuto(m.revenue) }}</td>
+            <td class="num" v-if="detail.data.value?.gran === 'month'">{{ moneyAuto((m as any).avg_check) }}</td>
+            <td class="num" v-if="detail.data.value?.gran === 'month'"><span :style="(m as any).yoy == null ? 'color:var(--muted)' : ((m as any).yoy >= 0 ? 'color:var(--ok)' : 'color:var(--err)')">{{ (m as any).yoy == null ? '—' : ((m as any).yoy >= 0 ? '▲ ' : '▼ ') + Math.abs(Math.round((m as any).yoy)) + '%' }}</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </template>
   </div>
 
   <div class="panel" v-if="cmpMode && cmpActive.length">
@@ -545,17 +553,21 @@ watch(pChip, (v) => { months.value = v })
         </span>
       </div>
     </div>
-    <div class="chart-box" style="height: 320px"><canvas ref="cCmp"></canvas></div>
-    <table v-if="cmpTable.length">
-      <thead><tr><th>Ответственный</th><th class="num">Выручка-посл-мес</th><th class="num">Сделок</th><th class="num">к-прошл-мес</th><th class="num">Год-к-году</th></tr></thead>
-      <tbody>
-        <tr v-for="r in cmpTable" :key="r.person">
-          <td>{{ r.person }}</td><td class="num">{{ moneyAuto(r.rev) }}</td><td class="num">{{ fmtInt(r.deals) }}</td>
-          <td class="num"><span :class="r.dMoM >= 0 ? 'up' : 'down'">{{ r.dMoM >= 0 ? '▲' : '▼' }} {{ Math.abs(r.dMoM) }}%</span></td>
-          <td class="num"><span :class="r.dYoY >= 0 ? 'up' : 'down'">{{ r.dYoY >= 0 ? '▲' : '▼' }} {{ Math.abs(r.dYoY) }}%</span></td>
-        </tr>
-      </tbody>
-    </table>
+    <div v-if="cmpApi.loading.value"><div class="skel" style="height: 320px" /></div>
+    <div v-else-if="cmpApi.error.value" class="err-text">{{ cmpApi.error.value }}</div>
+    <template v-else>
+      <div class="chart-box" style="height: 320px"><canvas ref="cCmp"></canvas></div>
+      <table v-if="cmpTable.length">
+        <thead><tr><th>Ответственный</th><th class="num">Выручка-посл-мес</th><th class="num">Сделок</th><th class="num">к-прошл-мес</th><th class="num">Год-к-году</th></tr></thead>
+        <tbody>
+          <tr v-for="r in cmpTable" :key="r.person">
+            <td>{{ r.person }}</td><td class="num">{{ moneyAuto(r.rev) }}</td><td class="num">{{ fmtInt(r.deals) }}</td>
+            <td class="num"><span :class="r.dMoM >= 0 ? 'up' : 'down'">{{ r.dMoM >= 0 ? '▲' : '▼' }} {{ Math.abs(r.dMoM) }}%</span></td>
+            <td class="num"><span :class="r.dYoY >= 0 ? 'up' : 'down'">{{ r.dYoY >= 0 ? '▲' : '▼' }} {{ Math.abs(r.dYoY) }}%</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </template>
     <p class="hint">Клик-по-чипу-сверху —- добавить/убрать-человека из-сравнения (до-5). «Год-к-году» = против-того-же-месяца-прошлого-года.</p>
   </div>
 </template>

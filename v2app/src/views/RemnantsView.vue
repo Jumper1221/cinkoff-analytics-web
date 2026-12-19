@@ -58,6 +58,7 @@ const { canvas: cHist } = useChart(() => {
         <option v-for="d in (dates.data.value?.dates ?? [])" :key="d" :value="d">{{ d }}</option>
       </select>
     </div>
+    <div v-if="dates.error.value" class="err-text">{{ dates.error.value }}</div>
     <div v-if="rem.loading.value"><div v-for="r in 10" :key="r" class="skel skel-row" /></div>
     <div v-else-if="rem.error.value" class="err-text">{{ rem.error.value }}</div>
     <table v-else>

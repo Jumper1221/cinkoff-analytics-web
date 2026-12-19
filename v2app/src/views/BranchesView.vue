@@ -57,7 +57,9 @@ const { canvas: cRet } = useChart(() => {
   <h1>Точки</h1>
   <div class="panel">
     <h3>Топ точек за 12 мес (по выручке исполненных)</h3>
-    <table>
+    <div v-if="co.loading.value"><div v-for="r in 6" :key="r" class="skel skel-row" /></div>
+    <div v-else-if="co.error.value" class="err-text">{{ co.error.value }}</div>
+    <table v-else>
       <thead><tr><th>Точка</th><th class="num">Заказов</th><th class="num">Выручка</th></tr></thead>
       <tbody>
         <tr v-for="b in (co.data.value?.top_branches ?? [])" :key="b.branch">
@@ -69,11 +71,13 @@ const { canvas: cRet } = useChart(() => {
   <div class="panel">
     <h3>Активность по месяцам (24 мес)</h3>
     <div v-if="co.loading.value"><div class="skel" style="height: 300px" /></div>
+    <div v-else-if="co.error.value" class="err-text">{{ co.error.value }}</div>
     <div v-else class="chart-box"><canvas ref="cActive" /></div>
   </div>
   <div class="panel">
     <h3>Retention: возвращаемость точек через 3 мес</h3>
     <div v-if="co.loading.value"><div class="skel" style="height: 300px" /></div>
+    <div v-else-if="co.error.value" class="err-text">{{ co.error.value }}</div>
     <div v-else class="chart-box"><canvas ref="cRet" /></div>
   </div>
 </template>
