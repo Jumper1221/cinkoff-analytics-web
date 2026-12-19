@@ -16,6 +16,7 @@ async function request<T>(path: string, signal?: AbortSignal, retries = 2): Prom
     } catch (e) {
       lastErr = e
       if (signal?.aborted) throw e
+      if (e instanceof ApiError && e.status >= 400 && e.status < 500) throw e
       if (attempt < retries) await new Promise(r => setTimeout(r, 400 * (attempt + 1)))
     }
   }
