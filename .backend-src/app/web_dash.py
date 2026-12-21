@@ -89,7 +89,7 @@ def top_items(limit: int = 10, days: int = 760):
     limit = max(1, min(50, limit))
     days = max(30, min(3650, days))
     return q(f"""
-        SELECT i.nomenclature_id AS id_1c, i.name, SUM(i.quantity)::float8 AS units, SUM(COALESCE(i.total,0))::float8 AS revenue,
+        SELECT i.id_1c, i.name, SUM(i.quantity)::float8 AS units, SUM(COALESCE(i.total,0))::float8 AS revenue,
                SUM(CASE WHEN NOT ({SNAP}) AND o.order_status <> 'Отменен' THEN COALESCE(i.total,0) ELSE 0 END)::float8 AS pending
         FROM order_items i
         JOIN orders o ON o.id = i.orders_id

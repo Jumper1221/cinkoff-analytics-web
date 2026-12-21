@@ -49,7 +49,7 @@ const { canvas: cStatus } = useChart(() => {
   return {
     type: 'doughnut',
     data: { labels: d.map(s => s.status), datasets: [{ data: d.map(s => s.cnt), backgroundColor: palette, borderWidth: 0 }] },
-    options: { maintainAspectRatio: false, plugins: { legend: { position: 'right', labels: { color: C.text, boxWidth: 10, font: { size: 10 } } } } },
+    options: { maintainAspectRatio: false, plugins: { legend: { position: 'right', labels: { color: C.text, boxWidth: 12, padding: 10, font: { size: 12 } } } } },
   } as any
 }, stData as Ref<unknown>)
 
