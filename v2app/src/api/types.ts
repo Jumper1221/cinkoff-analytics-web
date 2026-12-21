@@ -2,7 +2,7 @@
 export interface Kpi {
   orders_today: number; orders_30d: number; sum_30d: number; shipped_30: number; avg_30: number
 }
-export interface MonthlyRow { year: number; month: number; cnt: number; total: number; done_cnt: number }
+export interface MonthlyRow { year: number; month: number; cnt: number; total: number; done_cnt: number; shipped_in_month: number }
 export interface StatusRow { status: string; cnt: number }
 export interface TopItem { name: string; units: number; revenue: number; pending: number }
 export interface TopContractor { name: string; orders: number; revenue: number; pending: number }

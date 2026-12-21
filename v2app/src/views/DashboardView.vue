@@ -22,7 +22,8 @@ const { canvas: cMonths } = useChart(() => {
     data: {
       labels: d.map(m => `${m.year}-${String(m.month).padStart(2, '0')}`),
       datasets: [
-        { label: 'Выручка, млн', data: d.map(m => +(m.total / 1e6).toFixed(2)), backgroundColor: C.accent + '88', borderRadius: 3, yAxisID: 'y' },
+        { label: 'Выручка (отгружено), млн', data: d.map(m => +((m.shipped_in_month ?? m.total) / 1e6).toFixed(2)), backgroundColor: C.accent + '88', borderRadius: 3, yAxisID: 'y' },
+        { label: 'Создано и отгружено, млн', data: d.map(m => +(m.total / 1e6).toFixed(2)), backgroundColor: C.ok + '55', borderRadius: 3, yAxisID: 'y' },
         { type: 'line', label: 'Заказов', data: d.map(m => m.cnt), borderColor: C.ok, tension: 0.3, pointRadius: 2, yAxisID: 'y2' },
       ],
     },
