@@ -44,13 +44,29 @@ def years():
 def monthly(months: int = 24):
     months = max(1, min(120, months))
     return q(f"""
-        SELECT EXTRACT(year FROM order_date)::int AS year,
-               EXTRACT(month FROM order_date)::int AS month,
-               COUNT(*)::int AS cnt,
-               SUM(CASE WHEN {SNAP} THEN COALESCE(sum,0) ELSE 0 END)::float8 AS total,
-               COUNT(*) FILTER (WHERE {SNAP})::int AS done_cnt
-        FROM orders WHERE order_date >= now() - interval '{months} months'
-        GROUP BY 1,2 ORDER BY 1,2
+        WITH monthly_orders AS (
+            SELECT EXTRACT(year FROM order_date)::int AS year,
+                   EXTRACT(month FROM order_date)::int AS month,
+                   COUNT(*)::int AS cnt,
+                   SUM(CASE WHEN {SNAP} THEN COALESCE(sum,0) ELSE 0 END)::float8 AS total,
+                   COUNT(*) FILTER (WHERE {SNAP})::int AS done_cnt
+            FROM orders WHERE order_date >= now() - interval '{months} months'
+            GROUP BY 1,2
+        ),
+        monthly_shipped AS (
+            SELECT EXTRACT(year FROM shipment_date)::int AS year,
+                   EXTRACT(month FROM shipment_date)::int AS month,
+                   COALESCE(SUM(sum), 0)::float8 AS shipped_in_month
+            FROM orders
+            WHERE shipment_date IS NOT NULL
+              AND shipment_date >= now() - interval '{months} months'
+            GROUP BY 1,2
+        )
+        SELECT mo.year, mo.month, mo.cnt, mo.total, mo.done_cnt,
+               COALESCE(ms.shipped_in_month, 0)::float8 AS shipped_in_month
+        FROM monthly_orders mo
+        LEFT JOIN monthly_shipped ms ON mo.year = ms.year AND mo.month = ms.month
+        ORDER BY mo.year, mo.month
     """)
 
 
@@ -73,12 +89,12 @@ def top_items(limit: int = 10, days: int = 760):
     limit = max(1, min(50, limit))
     days = max(30, min(3650, days))
     return q(f"""
-        SELECT i.name, SUM(i.quantity)::float8 AS units, SUM(COALESCE(i.total,0))::float8 AS revenue,
+        SELECT i.nomenclature_id AS id_1c, i.name, SUM(i.quantity)::float8 AS units, SUM(COALESCE(i.total,0))::float8 AS revenue,
                SUM(CASE WHEN NOT ({SNAP}) AND o.order_status <> 'Отменен' THEN COALESCE(i.total,0) ELSE 0 END)::float8 AS pending
         FROM order_items i
         JOIN orders o ON o.id = i.orders_id
         WHERE i.kind = 'nomenclature' AND o.order_date >= now() - interval '{days} days'
-        GROUP BY 1 ORDER BY 3 DESC LIMIT {limit}
+        GROUP BY 1, 2 ORDER BY 4 DESC LIMIT {limit}
     """)
 
 
